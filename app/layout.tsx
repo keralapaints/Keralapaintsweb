@@ -18,6 +18,8 @@ export const metadata: Metadata = {
   openGraph: { title: site.title, description: site.shareDescription, type: "website", locale: "en_IN", siteName: site.name },
   twitter: { card: "summary_large_image", title: site.title },
   robots: { index: true, follow: true },
+  // Facebook (Meta Business) domain verification for keralapaints.com.
+  other: { "facebook-domain-verification": "mqdni9o4b5pw9wx3iwc34istam4ce0" },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
