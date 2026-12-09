@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
-import { outletsCopy, type Outlet, type OutletType } from "@/data/outlets";
+import { outletsCopy, type OutletType, type Outlet } from "@/data/outlets";
 import { directionsHref, districtsOf, outletId, outletName, telHref } from "@/lib/outlets/outlets";
 
 type TypeFilter = "all" | OutletType;
@@ -9,43 +9,32 @@ type TypeFilter = "all" | OutletType;
 /** A district's heading id. */
 const districtSlug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 
-/** Everything an outlet can be found by, lower-cased once. */
-const searchText = (outlet: Outlet) =>
-  [outlet.district, outlet.place, outlet.name ?? outletsCopy.factoryName, outlet.address, outlet.pin].filter(Boolean).join(" ").toLowerCase();
-
 /**
- * The outlet list with its search, district and type filters. Every outlet is in the first render, so the whole list
- * is in the page's HTML; the filters only narrow it in the browser.
+ * The outlet list with its district and type filters. Every outlet is in the first render, so the whole list is in
+ * the page's HTML; the filters only narrow it in the browser.
  */
 export function OutletFinder({ outlets }: { outlets: readonly Outlet[] }) {
   const copy = outletsCopy;
-  const searchId = useId();
-  const [query, setQuery] = useState("");
+  const fieldId = useId();
   const [district, setDistrict] = useState("");
   const [type, setType] = useState<TypeFilter>("all");
   const districts = useMemo(() => districtsOf(outlets), [outlets]);
 
   const groups = useMemo(() => {
-    const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const matches = outlets.filter((outlet) =>
       (!district || outlet.district === district)
-      && (type === "all" || outlet.type === type)
-      && words.every((word) => searchText(outlet).includes(word)));
+      && (type === "all" || outlet.type === type));
     return districts.map((name) => ({ name, items: matches.filter((outlet) => outlet.district === name) })).filter((group) => group.items.length > 0);
-  }, [outlets, districts, query, district, type]);
+  }, [outlets, districts, district, type]);
   const count = groups.reduce((total, group) => total + group.items.length, 0);
-  const filtered = query !== "" || district !== "" || type !== "all";
-  const clear = () => { setQuery(""); setDistrict(""); setType("all"); };
+  const filtered = district !== "" || type !== "all";
+  const clear = () => { setDistrict(""); setType("all"); };
 
   return <div className="ol-finder">
     <div className="ol-controls" role="search">
-      <div className="ol-field ol-field--search">
-        <label htmlFor={searchId}>{copy.searchLabel}</label>
-        <input id={searchId} type="search" value={query} placeholder={copy.searchPlaceholder} autoComplete="off" onChange={(event) => setQuery(event.target.value)} />
-      </div>
       <div className="ol-field">
-        <label htmlFor={`${searchId}-district`}>{copy.districtLabel}</label>
-        <select id={`${searchId}-district`} value={district} onChange={(event) => setDistrict(event.target.value)}>
+        <label htmlFor={`${fieldId}-district`}>{copy.districtLabel}</label>
+        <select id={`${fieldId}-district`} value={district} onChange={(event) => setDistrict(event.target.value)}>
           <option value="">{copy.allDistricts}</option>
           {districts.map((name) => <option key={name} value={name}>{name}</option>)}
         </select>
