@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Cormorant_Garamond, Great_Vibes, Inter } from "next/font/google";
+import { Analytics } from "@/components/site/Analytics";
 import { site } from "@/data/site";
+import { getSeoStore } from "@/lib/server/seo-store";
 import "./globals.css";
 import "lenis/dist/lenis.css";
 
@@ -9,19 +11,31 @@ const body = Inter({ subsets: ["latin"], weight: ["400", "500"], variable: "--fo
 // The hand-lettered sign-off of the family scene (page 16 of the brief).
 const script = Great_Vibes({ subsets: ["latin"], weight: "400", variable: "--font-script", display: "swap" });
 
-export const metadata: Metadata = {
-  // Relative canonical and Open Graph links resolve against the live address.
-  metadataBase: new URL(site.url),
-  // Inner pages set their own title; the template adds the brand after it.
-  title: { default: site.title, template: `%s | ${site.name}` },
-  description: site.description,
-  openGraph: { title: site.title, description: site.shareDescription, type: "website", locale: "en_IN", siteName: site.name },
-  twitter: { card: "summary_large_image", title: site.title },
-  robots: { index: true, follow: true },
-  // Facebook (Meta Business) domain verification for keralapaints.com.
-  other: { "facebook-domain-verification": "mqdni9o4b5pw9wx3iwc34istam4ce0" },
-};
+/** The defaults and verification codes from /admin/seo/settings. Each page adds its own with lib/server/seo-store withSeo. */
+export async function generateMetadata(): Promise<Metadata> {
+  const { settings } = await getSeoStore();
+  const other = Object.fromEntries(Object.entries({
+    "facebook-domain-verification": settings.facebookVerification,
+    "msvalidate.01": settings.bingVerification,
+  }).filter(([, code]) => code));
+  return {
+    // Relative canonical and Open Graph links resolve against the live address.
+    metadataBase: new URL(site.url),
+    title: { default: site.title, template: settings.titleTemplate },
+    description: settings.defaultDescription || site.description,
+    // A page that does not say otherwise follows the "Open the site to Google" switch.
+    robots: { index: settings.siteOpen, follow: true },
+    verification: { google: settings.googleVerification || undefined, other },
+  };
+}
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-   return <html lang="en-IN" className={`${display.variable} ${body.variable} ${script.variable}`}><body suppressHydrationWarning>{children}</body></html>;
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const { ga4Id } = (await getSeoStore()).settings;
+  return <html lang="en-IN" className={`${display.variable} ${body.variable} ${script.variable}`}>
+    <body suppressHydrationWarning>
+      {children}
+      {/* Visits on your own PC (npm run dev) are not counted. */}
+      {ga4Id && process.env.NODE_ENV === "production" && <Analytics id={ga4Id} />}
+    </body>
+  </html>;
 }

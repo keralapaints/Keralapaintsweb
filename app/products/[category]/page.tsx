@@ -5,7 +5,8 @@ import { CategoryPage } from "@/components/products/CategoryPage";
 import { categoryCopy, productCategories } from "@/data/categories";
 import { site } from "@/data/site";
 import { PRODUCTS_BASE, categoryPath, findCategory } from "@/lib/product/product-urls";
-import { toJsonLd } from "@/lib/product/template-schema";
+import { PageSchema } from "@/components/site/PageSchema";
+import { withSeo } from "@/lib/server/seo-store";
 import { getProductPages } from "@/lib/server/products-repo";
 
 type CategoryRouteProps = { params: Promise<{ category: string }> };
@@ -21,12 +22,12 @@ export async function generateMetadata({ params }: CategoryRouteProps): Promise<
   const category = findCategory((await params).category);
   if (!category) return {};
   const url = new URL(categoryPath(category.slug), site.url).toString();
-  return {
+  return withSeo(categoryPath(category.slug), {
     title: { absolute: category.seoTitle },
     description: category.seoDescription,
     alternates: { canonical: url },
-    openGraph: { title: category.seoTitle, description: category.seoDescription, url, siteName: site.name, type: "website", locale: "en_IN" },
-  };
+    openGraph: { title: category.seoTitle, description: category.seoDescription, url, siteName: site.name, type: "website",locale: "en_IN" },
+  });
 }
 
 export default async function CategoryRoute({ params }: CategoryRouteProps) {
@@ -36,7 +37,8 @@ export default async function CategoryRoute({ params }: CategoryRouteProps) {
   if (!category) {
     // Product pages used to live at /products/<product>; send those addresses to the new one for good (308).
     const moved = pages.find((page) => page.slug === slug);
-    if (moved) permanentRedirect(moved.path);
+       // A product without a category has no page of its own to go to.
+    if (moved?.categorySlug) permanentRedirect(moved.path);
     notFound();
   }
   const order = (page: (typeof pages)[number]) => { const position = category.products.indexOf(page.slug); return position < 0 ? 100 + page.index : position; };
@@ -54,8 +56,7 @@ export default async function CategoryRoute({ params }: CategoryRouteProps) {
     ],
   }];
   return <>
-    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: toJsonLd(schema) }} />
-    <Header home="/" skip={{ href: "#main-content", label: site.skipToContent }} />
+<PageSchema path={categoryPath(category.slug)} data={schema} />    <Header home="/" skip={{ href: "#main-content", label: site.skipToContent }} />
     <CategoryPage category={category} products={products} pages={pages} />
   </>;
 }

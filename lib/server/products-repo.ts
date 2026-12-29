@@ -6,7 +6,9 @@ import { productPages as fallbackPages, type ProductPageData } from "@/lib/produ
 import { stepTone } from "@/lib/product/product-steps";
 import { categoryOfProduct, productPath } from "@/lib/product/product-urls";
 import { connectDB, hasDatabase } from "./db";
+import { toPublic } from "@/lib/addresses";
 import { ProductModel } from "./models/Product";
+import { getSeoStore } from "./seo-store";
 
 /** A product page with its template content and its category: everything the product page template draws. */
 export type TemplatePage = ProductPageData & ProductTemplate & { categorySlug: string };
@@ -51,11 +53,17 @@ function toPage(doc: ProductRecord): TemplatePage {
   } as TemplatePage;
 }
 
-/**
- * Every published product page, in display order. Without a database, before the products are imported, or if the
- * database cannot be reached, it falls back to the pages written in data/ so the site always builds.
- */
+/** Every published product page, in display order, at the address set for it in /admin/seo. */
 export async function getProductPages(): Promise<TemplatePage[]> {
+  const [pages, { addresses }] = await Promise.all([readProductPages(), getSeoStore()]);
+  return pages.map((page) => ({ ...page, path: toPublic(page.path, addresses) }));
+}
+
+/**
+ * The published products. Without a database, before the products are imported, or if the database cannot be reached,
+ * it falls back to the pages written in data/ so the site always builds.
+ */
+async function readProductPages(): Promise<TemplatePage[]> {
   if (!hasDatabase()) return fallbackPages.map(withTemplate);
   try {
     await connectDB();

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { PageSchema } from "@/components/site/PageSchema";
 import { ColourExplorer } from "@/components/products/ColourExplorer";
 import { ColourPaletteHero } from "@/components/products/ColourPaletteHero";
 import { Header } from "@/components/site/Header";
@@ -9,7 +9,7 @@ import { productPageCopy } from "@/data/product-details";
 import { site } from "@/data/site";
 import { buildPalette } from "@/lib/colour-palette";
 import { OUTLETS_PATH } from "@/lib/outlets/outlets";
-import { toJsonLd } from "@/lib/product/template-schema";
+import { withSeo } from "@/lib/server/seo-store";
 import { getProductPages } from "@/lib/server/products-repo";
 import "@/components/products/product-template.css";
 
@@ -17,12 +17,12 @@ const url = new URL(COLOURS_PATH, site.url).toString();
 /** The enquiry form at the end of the home page. */
 const ENQUIRY_HREF = "/#enquiry";
 
-export const metadata: Metadata = {
+export const generateMetadata = () => withSeo(COLOURS_PATH, {
   title: { absolute: copy.seoTitle },
   description: copy.seoDescription,
   alternates: { canonical: url },
   openGraph: { title: copy.seoTitle, description: copy.seoDescription, url, siteName: site.name, type: "website", locale: "en_IN" },
-};
+});
 
 /** The Colour Palette page: every shade on the Kerala Paints shade card, to browse, search, open and shortlist. */
 export default async function ColoursRoute() {
@@ -39,7 +39,7 @@ export default async function ColoursRoute() {
     ],
   }];
   return <>
-    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: toJsonLd(schema) }} />
+   <PageSchema path={COLOURS_PATH} data={schema} />
     <Header home="/" skip={{ href: "#palette", label: site.skipToContent }} />
     <main id="main-content" className="pt-page cp-page">
       <ColourPaletteHero palette={palette} />

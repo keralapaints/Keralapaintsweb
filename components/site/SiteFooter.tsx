@@ -8,6 +8,8 @@ type FooterProduct = { id: string; title: string; path: string };
  * to every product page (which also helps search engines find them all).
  */
 export function SiteFooter({ products, productsLabel }: { products: readonly FooterProduct[]; productsLabel: string }) {
+   // A product whose category was removed has no page (its path has no category part), so it is not linked.
+  const linked = products.filter((product) => product.path.split("/").length > 3);
   return <footer className="site-footer">
     <div className="site-footer-top">
       {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- the home page is always a full load, so its story starts clean */}
@@ -19,7 +21,7 @@ export function SiteFooter({ products, productsLabel }: { products: readonly Foo
     </div>
     <nav className="site-footer-nav" aria-label={productsLabel}>
       <p className="site-footer-label">{productsLabel}</p>
-      <ul>{products.map((product) => <li key={product.id}><a href={product.path}>{product.title}</a></li>)}</ul>
+      <ul>{linked.map((product) => <li key={product.id}><a href={product.path}>{product.title}</a></li>)}</ul>
     </nav>
     <p className="site-footer-copyright">{site.copyright}</p>
   </footer>;

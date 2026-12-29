@@ -12,7 +12,8 @@ const NAV: readonly NavItem[] = [
   { label: "Dashboard", href: "/admin/" },
   { label: "Outlets", href: "/admin/outlets/", roles: ["outlets"] },
   { label: "Products", href: "/admin/products/", roles: ["editor"] },
-  { label: "Reviews", href: "/admin/reviews/", roles: ["editor"] },
+   { label: "Reviews", href: "/admin/reviews/", roles: ["editor"] },
+  { label: "SEO", href: "/admin/seo/", roles: ["editor"] },
   { label: "Blog", href: "#", roles: ["editor"], soon: true },
   { label: "Users", href: "#", roles: [], soon: true },
 ];

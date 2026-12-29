@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { PageSchema } from "@/components/site/PageSchema";
+import { withSeo } from "@/lib/server/seo-store";
 import { Header } from "@/components/site/Header";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { categoryCopy, productCategories, productsOverviewCopy as copy } from "@/data/categories";
@@ -12,12 +13,12 @@ import "@/components/products/product-template.css";
 
 const url = new URL(PRODUCTS_BASE, site.url).toString();
 
-export const metadata: Metadata = {
+export const generateMetadata = () => withSeo(PRODUCTS_BASE, {
   title: { absolute: copy.seoTitle },
   description: copy.seoDescription,
   alternates: { canonical: url },
   openGraph: { title: copy.seoTitle, description: copy.seoDescription, url, siteName: site.name, type: "website", locale: "en_IN" },
-};
+});
 
 /** The Products overview: every category with products, each as a card linking to its category page. */
 export default async function ProductsRoute() {
@@ -25,7 +26,18 @@ export default async function ProductsRoute() {
   const categories = productCategories
     .map((category) => ({ category, products: pages.filter((page) => page.categorySlug === category.slug) }))
     .filter((entry) => entry.products.length > 0);
+  const schema = [{
+    "@context": "https://schema.org", "@type": "CollectionPage", "@id": `${url}#page`, name: copy.heading, description: copy.seoDescription, url,
+    mainEntity: { "@type": "ItemList", itemListElement: categories.map(({ category }, index) => ({ "@type": "ListItem", position: index + 1, name: category.heading, url: new URL(categoryPath(category.slug), site.url).toString() })) },
+  }, {
+    "@context": "https://schema.org", "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: categoryCopy.home, item: new URL("/", site.url).toString() },
+      { "@type": "ListItem", position: 2, name: categoryCopy.products },
+    ],
+  }];
   return <>
+    <PageSchema path={PRODUCTS_BASE} data={schema} />
     <Header home="/" skip={{ href: "#main-content", label: site.skipToContent }} />
     <main id="main-content" className="pt-page">
       <section className="pt-category-hero" aria-labelledby="pt-products-title">

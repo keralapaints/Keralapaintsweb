@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { productsMenuCopy } from "@/data/categories";
-import { siteNavigation } from "@/data/navigation";
+import type { siteNavigation } from "@/data/navigation";
 import { site } from "@/data/site";
 import { MENU_EVENT } from "@/lib/events";
 import { BRAND_LOGO } from "@/lib/preload";
@@ -19,7 +19,7 @@ export type HeaderProps = {
   skip?: { href: string; label: string };
 };
 
-type HeaderNavProps = HeaderProps & { productMenu: readonly MenuCategory[] };
+type HeaderNavProps = HeaderProps & { productMenu: readonly MenuCategory[]; navigation: typeof siteNavigation };
 
 /** Destinations that do not exist yet stay in the navigation but must not jump the page to the top. */
 const placeholderProps = (href: string) => href === "#" ? { "aria-disabled": true as const, onClick: (event: { preventDefault: () => void }) => event.preventDefault() } : {};
@@ -36,7 +36,7 @@ function CalendarIcon() {
  * The desktop navigation and matching mobile menu. Products lists the categories: each opens its category page, and
  * hovering (or tabbing to) one shows its products beside it. The other entries come from data/navigation.
  */
-export function HeaderNav({ home, skip, productMenu }: HeaderNavProps) {
+export function HeaderNav({ home, skip, productMenu, navigation }: HeaderNavProps) {
   const [open, setOpen] = useState(false);
   const [panel, setPanel] = useState<string | null>(null);
   const [mobilePanel, setMobilePanel] = useState<string | null>(null);
@@ -119,7 +119,7 @@ export function HeaderNav({ home, skip, productMenu }: HeaderNavProps) {
                 <a className="nav-panel-all" href={PRODUCTS_BASE} onClick={() => setPanel(null)}>{productsMenuCopy.viewAll}</a>
               </div>
             </li>
-            {siteNavigation.map((item) => item.items ? (
+            {navigation.map((item) => item.items ? (
               <li key={item.label} className="has-panel" data-open={panel === item.label} onPointerEnter={(event) => { if (event.pointerType === "mouse") hold(item.label); }} onPointerLeave={(event) => { if (event.pointerType === "mouse") release(); }}>
                 <button type="button" aria-expanded={panel === item.label} aria-haspopup="true" onClick={() => setPanel(panel === item.label ? null : item.label)}>
                   <span>{item.label}</span><Chevron />
@@ -164,7 +164,7 @@ export function HeaderNav({ home, skip, productMenu }: HeaderNavProps) {
               <a className="menu-cat-all" href={PRODUCTS_BASE} onClick={() => setOpen(false)}>{productsMenuCopy.viewAll}</a>
             </div>
           </div>
-          {siteNavigation.map((item, index) => (
+        {navigation.map((item, index) => (
             <div className="menu-item" key={item.label}>
               {item.items ? (
                 <>
